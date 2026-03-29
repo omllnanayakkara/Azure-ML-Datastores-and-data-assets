@@ -1,6 +1,6 @@
 from azure.ai.ml import MLClient
 from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import AzureBlobDatastore, Data, ComputeInstance, AmlCompute, Workspace
+from azure.ai.ml.entities import AzureBlobDatastore, Data, ComputeInstance, AmlCompute, Workspace, Environment
 from azure.ai.ml.constants import AssetTypes
 import mltable
 from dotenv import load_dotenv
@@ -91,3 +91,22 @@ class AzWorkspace:
         )
         self.mlClient.begin_create_or_update(instance).result()
         print(f"Compute cluster with name {name} created successfully.")
+
+    def create_custom_environment_using_docker(self, name, image="mcr.microsoft.com/azureml/openmpi3.1.2-ubuntu18.04"):
+        env = Environment(
+            name=name,
+            image=image,
+            description="Custom environment using a docker image"
+        )
+        self.mlClient.environments.create_or_update(env)
+        print(f"Custom environment with name {name} created successfully.")
+
+    def create_custom_environment_using_docker_with_conda(self, name, image="mcr.microsoft.com/azureml/openmpi3.1.2-ubuntu18.04", conda_file_path="./conda_env.yml"):
+        env = Environment(
+            name=name,
+            image=image,
+            description="Custom environment using a docker image",
+            conda_file=conda_file_path
+        )
+        self.mlClient.environments.create_or_update(env)
+        print(f"Custom environment using Conda specs with name {name} created successfully.")

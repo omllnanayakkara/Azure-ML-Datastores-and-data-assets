@@ -5,7 +5,7 @@ import os
 
 load_dotenv()
 
-workspace_id = uuid.uuid4().hex[:5]
+workspace_id = "cbbd9"
 
 test = AzWorkspace(f"MyWorkspace-{workspace_id}")
 
@@ -41,3 +41,7 @@ test.create_compute_cluster(
     name=f"Amlcompute-{workspace_id}",
     max_instances=3
 )
+
+test.create_custom_environment_using_docker("my-custom-env", "pytorch/pytorch:2.11.0-cuda12.8-cudnn9-devel")
+
+test.create_custom_environment_using_docker_with_conda(name="my-custom-env-with-conda", conda_file_path="./conda_env.yml")
