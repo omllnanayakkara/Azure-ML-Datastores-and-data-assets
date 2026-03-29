@@ -1,16 +1,25 @@
 from azure.ai.ml import MLClient
 from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import AzureBlobDatastore, Data
+from azure.ai.ml.entities import AzureBlobDatastore, Data, ComputeInstance, AmlCompute, Workspace
 from azure.ai.ml.constants import AssetTypes
 import mltable
+from dotenv import load_dotenv
+import os
 
-class Workspace:
-    def __init__(self):
-        self.mlClient = None
-    
-    def connect(self):
-        self.mlClient = MLClient.from_config(credential=DefaultAzureCredential(), file_name="workspace_config.json")
-        print(f"Connected to workspace: {self.mlClient.workspace_name}")
+load_dotenv()
+
+class AzWorkspace:
+    def __init__(self, name):
+        workspaces = MLClient(subscription_id=os.getenv("SUBSCRIPTION_ID"),resource_group_name=os.getenv("RESOURCE_GROUP"), credential=DefaultAzureCredential()).workspaces.list()
+        result = next((wp for wp in workspaces if wp.name == name), None)
+        if result != None:
+            self.mlClient = MLClient(subscription_id=os.getenv("SUBSCRIPTION_ID"),resource_group_name=os.getenv("RESOURCE_GROUP"), workspace_name=result.name, credential=DefaultAzureCredential())
+        else:
+            new_wp = Workspace(
+                name=name,
+            )
+            MLClient(subscription_id=os.getenv("SUBSCRIPTION_ID"),resource_group_name=os.getenv("RESOURCE_GROUP"), credential=DefaultAzureCredential()).workspaces.begin_create(new_wp).result()
+            self.mlClient = MLClient(subscription_id=os.getenv("SUBSCRIPTION_ID"),resource_group_name=os.getenv("RESOURCE_GROUP"), workspace_name=name, credential=DefaultAzureCredential())
 
     def create_blob_datastore(self, name, account_name, container_name):
         blob_datastore = AzureBlobDatastore(
@@ -64,3 +73,21 @@ class Workspace:
 
         self.mlClient.data.create_or_update(mltable_data_asset)
         print("Data asset created successfully.")
+
+    def create_compute_instance(self, name, size="Standard_DS11_v2"):
+        instance = ComputeInstance(
+            name=name,
+            size=size
+        )
+        self.mlClient.begin_create_or_update(instance).result()
+        print(f"Compute instance with name {name} created successfully.")
+
+    def create_compute_cluster(self, name, size="Standard_DS11_v2", min_instances=0, max_instances=2):
+        instance = AmlCompute(
+            name=name,
+            size=size,
+            min_instances=min_instances,
+            max_instances=max_instances
+        )
+        self.mlClient.begin_create_or_update(instance).result()
+        print(f"Compute cluster with name {name} created successfully.")
